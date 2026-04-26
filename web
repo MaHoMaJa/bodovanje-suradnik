@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator bodova — Društvene znanosti (razina 1)</title>
+<style>
+  :root {
+    --bg: #f9f8f6;
+    --surface: #ffffff;
+    --surface2: #f2f1ee;
+    --border: #dddbd6;
+    --border2: #c8c6c0;
+    --text: #1a1917;
+    --text2: #5c5b57;
+    --text3: #9c9a95;
+    --accent: #2563eb;
+    --accent-bg: #eff6ff;
+    --accent-border: #bfdbfe;
+    --success: #16a34a;
+    --success-bg: #f0fdf4;
+    --success-border: #bbf7d0;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --danger-border: #fecaca;
+    --warn-bg: #fffbeb;
+    --warn-border: #fde68a;
+    --warn: #92400e;
+    --radius: 8px;
+    --radius-lg: 12px;
+    font-size: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #18171a;
+      --surface: #222125;
+      --surface2: #2a292e;
+      --border: #3a3840;
+      --border2: #4a4852;
+      --text: #f0eee9;
+      --text2: #a09e99;
+      --text3: #68666a;
+      --accent: #60a5fa;
+      --accent-bg: #1e3a5f;
+      --accent-border: #2563eb;
+      --success: #4ade80;
+      --success-bg: #052e16;
+      --success-border: #166534;
+      --danger: #f87171;
+      --danger-bg: #2d0707;
+      --danger-border: #991b1b;
+      --warn-bg: #1c1400;
+      --warn-border: #78350f;
+      --warn: #fcd34d;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; min-height: 100vh; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  h1 { font-size: 1.35rem; font-weight: 600; margin-bottom: .25rem; }
+  .subtitle { font-size: .875rem; color: var(--text2); margin-bottom: 2rem; }
+  .subtitle a { color: var(--accent); text-decoration: none; }
+  .subtitle a:hover { text-decoration: underline; }
+
+  /* score cards */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1.25rem; }
+  .card { background: var(--surface2); border: 1.5px solid transparent; border-radius: var(--radius); padding: .75rem 1rem; transition: border-color .2s; }
+  .card.ok { border-color: var(--success-border); background: var(--success-bg); }
+  .card.fail { border-color: var(--danger-border); background: var(--danger-bg); }
+  .card-label { font-size: .75rem; color: var(--text2); margin-bottom: 2px; }
+  .card-value { font-size: 1.5rem; font-weight: 600; }
+  .card.ok .card-value { color: var(--success); }
+  .card.fail .card-value { color: var(--danger); }
+  .card-min { font-size: .7rem; color: var(--text3); margin-top: 2px; }
+  .card-note { font-size: .7rem; color: var(--success); margin-top: 2px; font-style: italic; }
+
+  /* status bar */
+  .status { padding: .65rem 1rem; border-radius: var(--radius); font-size: .875rem; font-weight: 500; margin-bottom: 1.5rem; border: 1px solid var(--border); color: var(--text2); background: var(--surface2); }
+  .status.ok { background: var(--success-bg); border-color: var(--success-border); color: var(--success); }
+  .status.fail { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
+
+  /* surplus info */
+  .surplus { font-size: .8rem; color: var(--text2); background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: .5rem .85rem; margin-bottom: 1rem; display: none; }
+
+  /* add form */
+  .form-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.5rem; }
+  .form-section h2 { font-size: .875rem; font-weight: 600; margin-bottom: 1rem; color: var(--text2); text-transform: uppercase; letter-spacing: .04em; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 580px) { .form-grid { grid-template-columns: 1fr; } }
+  .form-row-full { grid-column: 1 / -1; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: .8rem; color: var(--text2); }
+  .field input, .field select, .field textarea {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: .45rem .7rem;
+    font-size: .875rem;
+    color: var(--text);
+    font-family: inherit;
+    outline: none;
+    width: 100%;
+    transition: border-color .15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+  .field textarea { resize: vertical; min-height: 56px; }
+  .form-footer { display: flex; align-items: center; gap: 10px; margin-top: 1rem; flex-wrap: wrap; }
+  .pts-badge { font-size: .875rem; color: var(--text2); }
+  .pts-badge strong { color: var(--text); }
+  button.primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    padding: .5rem 1.25rem;
+    font-size: .875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity .15s;
+  }
+  button.primary:hover { opacity: .88; }
+  button.ghost {
+    background: transparent;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: .45rem 1rem;
+    font-size: .8rem;
+    color: var(--text2);
+    cursor: pointer;
+    transition: border-color .15s, color .15s;
+  }
+  button.ghost:hover { border-color: var(--danger-border); color: var(--danger); }
+
+  /* table */
+  .table-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 1.5rem; }
+  .table-section h2 { font-size: .875rem; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .04em; padding: 1rem 1.25rem .75rem; border-bottom: 1px solid var(--border); }
+  .empty-msg { padding: 1.5rem 1.25rem; font-size: .875rem; color: var(--text3); text-align: center; }
+  table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+  thead tr { background: var(--surface2); }
+  th { padding: .5rem .75rem; text-align: left; font-size: .75rem; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+  td { padding: .6rem .75rem; border-top: 1px solid var(--border); vertical-align: top; }
+  tr:hover td { background: var(--surface2); }
+  .td-naslov { max-width: 220px; }
+  .td-naslov a { color: var(--accent); text-decoration: none; font-weight: 500; word-break: break-word; }
+  .td-naslov a:hover { text-decoration: underline; }
+  .td-naslov .no-link { color: var(--text); word-break: break-word; }
+  .badge { display: inline-block; font-size: .7rem; padding: 1px 7px; border-radius: 99px; font-weight: 500; }
+  .badge-a1 { background: #dbeafe; color: #1e40af; }
+  .badge-a2 { background: #d1fae5; color: #065f46; }
+  .badge-a3 { background: #fef3c7; color: #92400e; }
+  @media (prefers-color-scheme: dark) {
+    .badge-a1 { background: #1e3a5f; color: #93c5fd; }
+    .badge-a2 { background: #052e16; color: #6ee7b7; }
+    .badge-a3 { background: #1c1400; color: #fcd34d; }
+  }
+  .td-pts { font-weight: 600; white-space: nowrap; }
+  .gl-chip { font-size: .7rem; color: var(--accent); font-style: italic; }
+  .td-actions { white-space: nowrap; }
+
+  /* rules box */
+  .rules { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; }
+  .rules h2 { font-size: .875rem; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .04em; margin-bottom: .75rem; }
+  .rules ul { padding-left: 1.25rem; font-size: .85rem; color: var(--text2); line-height: 1.9; }
+
+  /* export */
+  .top-actions { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+  button.secondary {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: .45rem 1rem;
+    font-size: .8rem;
+    color: var(--text2);
+    cursor: pointer;
+    transition: border-color .15s;
+  }
+  button.secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  @media (max-width: 600px) {
+    table { font-size: .78rem; }
+    th, td { padding: .45rem .5rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Kalkulator bodova — Društvene znanosti</h1>
+  <p class="subtitle">
+    Napredovanje na radno mjesto razine 1 (docent / znanstveni suradnik) ·
+    <a href="https://narodne-novine.nn.hr/clanci/sluzbeni/2026_04_42_506.html" target="_blank" rel="noopener">NN 42/2026</a>
+  </p>
+
+  <div class="cards" id="cards">
+    <div class="card" id="card-a1">
+      <div class="card-label">Bodovi a1</div>
+      <div class="card-value" id="val-a1">0.00</div>
+      <div class="card-min">min. 3.00 (obavezno)</div>
+    </div>
+    <div class="card" id="card-a2">
+      <div class="card-label">Bodovi a2</div>
+      <div class="card-value" id="val-a2">0.00</div>
+      <div class="card-min" id="note-a2">min. 2.00</div>
+    </div>
+    <div class="card" id="card-a3">
+      <div class="card-label">Bodovi a3</div>
+      <div class="card-value" id="val-a3">0.00</div>
+      <div class="card-min" id="note-a3">min. 1.00</div>
+    </div>
+    <div class="card" id="card-total">
+      <div class="card-label">Ukupno</div>
+      <div class="card-value" id="val-total">0.00</div>
+      <div class="card-min">min. 6.00</div>
+    </div>
+    <div class="card" id="card-main">
+      <div class="card-label">Gl. autorstvo</div>
+      <div class="card-value" id="val-main">0</div>
+      <div class="card-min">min. 1 rad</div>
+    </div>
+  </div>
+
+  <div class="surplus" id="surplus"></div>
+  <div class="status" id="status">Dodajte radove ispod.</div>
+
+  <div class="top-actions">
+    <button class="secondary" onclick="exportCSV()">Izvoz CSV</button>
+    <button class="secondary" onclick="copyJSON()">Kopiraj JSON</button>
+    <button class="secondary" onclick="importJSON()">Uvezi JSON</button>
+    <button class="secondary" onclick="clearAll()">Obriši sve</button>
+  </div>
+
+  <div class="form-section">
+    <h2>Dodaj rad</h2>
+    <div class="form-grid">
+      <div class="field form-row-full">
+        <label for="f-naslov">Naslov rada</label>
+        <input type="text" id="f-naslov" placeholder="Naslov članka, poglavlja ili knjige...">
+      </div>
+      <div class="field">
+        <label for="f-type">Vrsta rada</label>
+        <select id="f-type">
+          <option value="clanak-a1-q1">Članak a1 — Q1 (2.50 bod.)</option>
+          <option value="clanak-a1-q2">Članak a1 — Q2 (2.00 bod.)</option>
+          <option value="clanak-a1-q34">Članak a1 — Q3/Q4 (1.00 bod.)</option>
+          <option value="poglavlje-a1">Poglavlje u knjizi a1 (1.00 bod.)</option>
+          <option value="knjiga-a1">Knjiga a1 (3.00 bod.)</option>
+          <option value="clanak-a2">Članak / poglavlje a2 (0.75 bod.)</option>
+          <option value="knjiga-a2">Knjiga a2 (2.25 bod.)</option>
+          <option value="clanak-a3">Članak / poglavlje a3 (0.50 bod.)</option>
+          <option value="knjiga-a3">Knjiga a3 (1.50 bod.)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-authors">Broj autora</label>
+        <select id="f-authors">
+          <option value="1">1 autor (100%)</option>
+          <option value="2">2 autora (100%)</option>
+          <option value="3">3 autora (100%)</option>
+          <option value="4" selected>4 autora (100%)</option>
+          <option value="5">5 autora (50%)</option>
+          <option value="6">6 autora (50%)</option>
+          <option value="7">7 autora (14.3%)</option>
+          <option value="8">8 autora (12.5%)</option>
+          <option value="10">10 autora (10%)</option>
+          <option value="12">12 autora (8.3%)</option>
+          <option value="15">15 autora (6.7%)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-main">Glavni / samostalni autor?</label>
+        <select id="f-main">
+          <option value="no">Ne</option>
+          <option value="yes">Da</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-godina">Godina objave</label>
+        <input type="number" id="f-godina" placeholder="npr. 2023" min="1990" max="2030">
+      </div>
+      <div class="field">
+        <label for="f-casopis">Časopis / izdavač</label>
+        <input type="text" id="f-casopis" placeholder="naziv časopisa ili izdavača">
+      </div>
+      <div class="field form-row-full">
+        <label for="f-croris">CroRIS link</label>
+        <input type="url" id="f-croris" placeholder="https://www.croris.hr/...">
+      </div>
+      <div class="field form-row-full">
+        <label for="f-doi">DOI / URL rada</label>
+        <input type="url" id="f-doi" placeholder="https://doi.org/...">
+      </div>
+      <div class="field form-row-full">
+        <label for="f-napomena">Napomena</label>
+        <textarea id="f-napomena" placeholder="Slobodna bilješka..."></textarea>
+      </div>
+    </div>
+    <div class="form-footer">
+      <div class="pts-badge">Bodovi: <strong id="pts-preview">—</strong></div>
+      <button class="primary" onclick="addRow()">Dodaj rad</button>
+    </div>
+  </div>
+
+  <div class="table-section">
+    <h2>Popis radova</h2>
+    <div id="table-inner"><p class="empty-msg">Još nema unesenih radova.</p></div>
+  </div>
+
+  <div class="rules">
+    <h2>Pravila bodovanja (čl. 30–31, NN 42/2026)</h2>
+    <ul>
+      <li>Minimum a1: 3.00 bod. — ne može se zamijeniti nižim kategorijama</li>
+      <li>Višak a1 (iznad 3.00) pokriva deficit a2, zatim a3</li>
+      <li>Višak a2 (iznad 2.00) pokriva deficit a3</li>
+      <li>Minimum ukupno: 6.00 bodova</li>
+      <li>Potreban minimalno 1 rad gdje je pristupnik glavni ili samostalni autor</li>
+      <li>≤ 4 autora → 100% bodova; 5–6 autora → 50%; &gt; 6 autora → 100/N %</li>
+      <li>Iz jednog časopisa najviše 50% ukupnih bodova određene skupine (osim Q1/Q2)</li>
+      <li>Iz jednog zbornika sa skupa priznat je samo 1 rad istog autora</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+const TYPES = {
+  'clanak-a1-q1':  { label: 'Članak a1 Q1',          cat: 'a1', base: 2.50 },
+  'clanak-a1-q2':  { label: 'Članak a1 Q2',           cat: 'a1', base: 2.00 },
+  'clanak-a1-q34': { label: 'Članak a1 Q3/Q4',        cat: 'a1', base: 1.00 },
+  'poglavlje-a1':  { label: 'Poglavlje u knjizi a1',  cat: 'a1', base: 1.00 },
+  'knjiga-a1':     { label: 'Knjiga a1',               cat: 'a1', base: 3.00 },
+  'clanak-a2':     { label: 'Članak/poglavlje a2',    cat: 'a2', base: 0.75 },
+  'knjiga-a2':     { label: 'Knjiga a2',               cat: 'a2', base: 2.25 },
+  'clanak-a3':     { label: 'Članak/poglavlje a3',    cat: 'a3', base: 0.50 },
+  'knjiga-a3':     { label: 'Knjiga a3',               cat: 'a3', base: 1.50 },
+};
+
+let rows = JSON.parse(localStorage.getItem('kalkulator-rows') || '[]');
+let nextId = rows.length ? Math.max(...rows.map(r => r.id)) + 1 : 1;
+
+function save() { localStorage.setItem('kalkulator-rows', JSON.stringify(rows)); }
+function authMult(n) { return n <= 4 ? 1 : n <= 6 ? 0.5 : 1 / n; }
+function calcPts(type, authors) { return TYPES[type].base * authMult(parseInt(authors)); }
+
+function f(id) { return document.getElementById(id); }
+
+function updatePreview() {
+  const pts = calcPts(f('f-type').value, f('f-authors').value);
+  f('pts-preview').textContent = pts.toFixed(2) + ' bod.';
+}
+f('f-type').addEventListener('change', updatePreview);
+f('f-authors').addEventListener('change', updatePreview);
+updatePreview();
+
+function addRow() {
+  const naslov = f('f-naslov').value.trim();
+  if (!naslov) { f('f-naslov').focus(); f('f-naslov').style.borderColor = 'var(--danger)'; return; }
+  f('f-naslov').style.borderColor = '';
+  const type = f('f-type').value;
+  const authors = parseInt(f('f-authors').value);
+  const main = f('f-main').value === 'yes';
+  const pts = calcPts(type, authors);
+  rows.push({
+    id: nextId++,
+    naslov,
+    type,
+    authors,
+    main,
+    pts,
+    godina: f('f-godina').value.trim(),
+    casopis: f('f-casopis').value.trim(),
+    croris: f('f-croris').value.trim(),
+    doi: f('f-doi').value.trim(),
+    napomena: f('f-napomena').value.trim(),
+  });
+  save();
+  ['f-naslov','f-godina','f-casopis','f-croris','f-doi','f-napomena'].forEach(id => f(id).value = '');
+  f('f-main').value = 'no';
+  render();
+  recalc();
+}
+
+function removeRow(id) {
+  if (!confirm('Ukloniti ovaj rad?')) return;
+  rows = rows.filter(r => r.id !== id);
+  save();
+  render();
+  recalc();
+}
+
+function render() {
+  const ti = f('table-inner');
+  if (!rows.length) { ti.innerHTML = '<p class="empty-msg">Još nema unesenih radova.</p>'; return; }
+  ti.innerHTML = `<table>
+    <thead><tr>
+      <th>#</th>
+      <th>Naslov</th>
+      <th>Vrsta</th>
+      <th>God.</th>
+      <th>Aut.</th>
+      <th>Bod.</th>
+      <th></th>
+    </tr></thead>
+    <tbody>
+    ${rows.map((r, i) => {
+      const cat = TYPES[r.type].cat;
+      const link = r.croris || r.doi;
+      return `<tr>
+        <td style="color:var(--text3);font-size:.75rem">${i+1}</td>
+        <td class="td-naslov">
+          ${link ? `<a href="${escHtml(link)}" target="_blank" rel="noopener">${escHtml(r.naslov)}</a>` : `<span class="no-link">${escHtml(r.naslov)}</span>`}
+          ${r.casopis ? `<div style="font-size:.72rem;color:var(--text3);margin-top:1px">${escHtml(r.casopis)}${r.godina?' · '+r.godina:''}</div>` : (r.godina ? `<div style="font-size:.72rem;color:var(--text3);margin-top:1px">${r.godina}</div>` : '')}
+          ${r.napomena ? `<div style="font-size:.72rem;color:var(--text3);margin-top:1px;font-style:italic">${escHtml(r.napomena)}</div>` : ''}
+          ${r.croris && r.doi ? `<div style="font-size:.7rem;margin-top:2px"><a href="${escHtml(r.doi)}" target="_blank" rel="noopener" style="color:var(--accent)">DOI</a></div>` : ''}
+        </td>
+        <td><span class="badge badge-${cat}">${cat.toUpperCase()}</span><br><span style="font-size:.72rem;color:var(--text3)">${TYPES[r.type].label.replace(/^(Članak|Poglavlje|Knjiga)\s/,'')}</span></td>
+        <td style="color:var(--text2)">${r.godina||'—'}</td>
+        <td style="color:var(--text2)">${r.authors}${r.main ? '<br><span class="gl-chip">gl.</span>' : ''}</td>
+        <td class="td-pts">${r.pts.toFixed(2)}</td>
+        <td class="td-actions"><button class="ghost" onclick="removeRow(${r.id})">Ukloni</button></td>
+      </tr>`;
+    }).join('')}
+    </tbody>
+  </table>`;
+}
+
+function setCard(id, ok) {
+  const el = f(id);
+  el.classList.toggle('ok', ok);
+  el.classList.toggle('fail', !ok);
+}
+
+function recalc() {
+  let rawA1 = 0, rawA2 = 0, rawA3 = 0, mainCount = 0;
+  rows.forEach(r => {
+    const cat = TYPES[r.type].cat;
+    if (cat === 'a1') rawA1 += r.pts;
+    else if (cat === 'a2') rawA2 += r.pts;
+    else rawA3 += r.pts;
+    if (r.main) mainCount++;
+  });
+  const total = rawA1 + rawA2 + rawA3;
+
+  const okA1 = rawA1 >= 3;
+  const surplusA1 = okA1 ? rawA1 - 3 : 0;
+  const a2Deficit = Math.max(0, 2 - rawA2);
+  const a1usedForA2 = Math.min(surplusA1, a2Deficit);
+  const okA2 = rawA2 >= 2 || a1usedForA2 >= a2Deficit;
+  const remainA1 = surplusA1 - a1usedForA2;
+  const surplusA2 = Math.max(0, rawA2 - 2);
+  const a3Deficit = Math.max(0, 1 - rawA3);
+  const availableForA3 = remainA1 + surplusA2;
+  const okA3 = rawA3 >= 1 || availableForA3 >= a3Deficit;
+  const okTotal = total >= 6;
+  const okMain = mainCount >= 1;
+
+  f('val-a1').textContent = rawA1.toFixed(2);
+  f('val-a2').textContent = rawA2.toFixed(2);
+  f('val-a3').textContent = rawA3.toFixed(2);
+  f('val-total').textContent = total.toFixed(2);
+  f('val-main').textContent = mainCount;
+
+  setCard('card-a1', okA1);
+  setCard('card-a2', okA2);
+  setCard('card-a3', okA3);
+  setCard('card-total', okTotal);
+  setCard('card-main', okMain);
+
+  const n2 = f('note-a2'), n3 = f('note-a3');
+  n2.className = 'card-min';
+  n3.className = 'card-min';
+  if (okA2 && a1usedForA2 > 0) { n2.textContent = `pokriveno viškom a1 (+${a1usedForA2.toFixed(2)})`; n2.className = 'card-note'; }
+  else n2.textContent = 'min. 2.00';
+  if (okA3 && a3Deficit > 0) { n3.textContent = `pokriveno viškom (+${Math.min(availableForA3, a3Deficit).toFixed(2)})`; n3.className = 'card-note'; }
+  else n3.textContent = 'min. 1.00';
+
+  const surpLines = [];
+  if (surplusA1 > 0) surpLines.push(`Višak a1: ${surplusA1.toFixed(2)} bod.`);
+  if (a1usedForA2 > 0) surpLines.push(`→ iskorišteno za a2: ${a1usedForA2.toFixed(2)}`);
+  if (remainA1 > 0) surpLines.push(`→ preostalo za a3: ${remainA1.toFixed(2)}`);
+  if (surplusA2 > 0) surpLines.push(`Višak a2: ${surplusA2.toFixed(2)} bod.`);
+  const surpEl = f('surplus');
+  if (surpLines.length) { surpEl.style.display = 'block'; surpEl.textContent = surpLines.join('  ·  '); }
+  else surpEl.style.display = 'none';
+
+  const sb = f('status');
+  const allOk = okA1 && okA2 && okA3 && okTotal && okMain;
+  if (!rows.length) {
+    sb.className = 'status'; sb.textContent = 'Dodajte radove ispod.';
+  } else if (allOk) {
+    sb.className = 'status ok'; sb.textContent = 'Uvjeti su ispunjeni — kandidat može napredovati na razinu 1.';
+  } else {
+    const missing = [];
+    if (!okA1) missing.push(`nedostaje ${(3 - rawA1).toFixed(2)} bod. u a1`);
+    if (!okA2) missing.push(`za a2 nedostaje ${(a2Deficit - surplusA1).toFixed(2)} bod.`);
+    if (!okA3) missing.push(`za a3 nedostaje ${(a3Deficit - availableForA3).toFixed(2)} bod.`);
+    if (!okTotal) missing.push(`ukupno nedostaje ${(6 - total).toFixed(2)} bod.`);
+    if (!okMain) missing.push('nema rada kao gl./sam. autor');
+    sb.className = 'status fail'; sb.textContent = 'Uvjeti nisu ispunjeni — ' + missing.join('; ') + '.';
+  }
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function exportCSV() {
+  const header = ['#','Naslov','Vrsta','Kategorija','Godina','Časopis','Autori','Gl. autor','Bodovi','CroRIS','DOI','Napomena'];
+  const lines = [header.join(';')].concat(rows.map((r, i) =>
+    [i+1, r.naslov, TYPES[r.type].label, TYPES[r.type].cat.toUpperCase(),
+     r.godina, r.casopis, r.authors, r.main?'Da':'Ne',
+     r.pts.toFixed(2).replace('.',','), r.croris, r.doi, r.napomena
+    ].map(v => '"'+String(v||'').replace(/"/g,'""')+'"').join(';')
+  ));
+  const blob = new Blob(['\uFEFF'+lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'radovi-bodovi.csv';
+  a.click();
+}
+
+function copyJSON() {
+  navigator.clipboard.writeText(JSON.stringify(rows, null, 2))
+    .then(() => alert('JSON kopiran u međuspremnik.'))
+    .catch(() => alert('Kopiranje nije uspjelo.'));
+}
+
+function importJSON() {
+  const txt = prompt('Zalijepite JSON podatke:');
+  if (!txt) return;
+  try {
+    const data = JSON.parse(txt);
+    if (!Array.isArray(data)) throw new Error();
+    rows = data;
+    nextId = rows.length ? Math.max(...rows.map(r => r.id)) + 1 : 1;
+    save(); render(); recalc();
+  } catch { alert('Neispravan JSON format.'); }
+}
+
+function clearAll() {
+  if (!confirm('Obrisati sve radove?')) return;
+  rows = []; nextId = 1; save(); render(); recalc();
+}
+
+render();
+recalc();
+</script>
+</body>
+</html>
